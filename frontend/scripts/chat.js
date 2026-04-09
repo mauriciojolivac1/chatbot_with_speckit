@@ -96,7 +96,13 @@ class ChatManager {
             const data = await response.json();
             const expiry = data.sessionExpiry ? new Date(data.sessionExpiry) : null;
 
-            if (!expiry || !data.authenticated) {
+            if (!data.authenticated) {
+                this.showErrorToast('Sesión expirada. Redirigiendo al login...');
+                this.redirectToLogin();
+                return;
+            }
+
+            if (!expiry) {
                 this.hideSessionWarning();
                 return;
             }
@@ -146,8 +152,16 @@ class ChatManager {
         this.messageInput.addEventListener('keydown', this.handleKeyDown.bind(this));
 
         // Header buttons
-        document.getElementById('backBtn').addEventListener('click', () => {
-            window.location.href = 'index.html';
+        document.getElementById('backBtn').addEventListener('click', async () => {
+            try {
+                await fetch(`${this.apiBaseUrl}/auth/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+            } catch (error) {
+                console.error('Logout error:', error);
+            }
+            this.redirectToLogin();
         });
 
         document.getElementById('clearBtn').addEventListener('click', this.showClearModal.bind(this));
